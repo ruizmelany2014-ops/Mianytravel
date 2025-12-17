@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recomendador de Viajes</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f4f4f4;
+            color: #333;
+        }
+        h1 {
+            text-align: center;
+            color: #007bff;
+        }
+        form {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        input, button {
+            padding: 10px;
+            margin: 5px;
+            font-size: 16px;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        #resultados {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        .ciudad {
+            margin-bottom: 20px;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .recorrido {
+            font-style: italic;
+            color: #555;
+        }
+    </style>
+</head>
+<body>
+    <h1>Recomendador de Viajes Personalizado</h1>
+    <p>Ingresa los países que quieres visitar (separados por comas), y te recomendaré ciudades, recorridos y una trayectoria lógica basada en información de internet.</p>
+    <form id="formulario">
+        <input type="text" id="paises" placeholder="Ej: España, Francia, Italia" required>
+        <button type="submit">Recomendar Viaje</button>
+    </form>
+    <div id="resultados"></div>
+
+    <script>
+        // Datos hardcodeados para recorridos (puedes expandir con más países/ciudades)
+        const recorridos = {
+            "España": {
+                "Madrid": "Visita el Museo del Prado, el Palacio Real y el Parque del Retiro. Recorrido: 3 horas caminando por el centro histórico.",
+                "Barcelona": "Explora la Sagrada Familia, el Park Güell y Las Ramblas. Recorrido: 4 horas en metro y a pie.",
+                "trayectoria": "Empieza en Madrid (capital), luego vuela a Barcelona (costa). Distancia: ~600 km."
+            },
+            "Francia": {
+                "París": "Ve la Torre Eiffel, el Louvre y Notre-Dame. Recorrido: 5 horas en barco por el Sena.",
+                "Niza": "Disfruta de la Promenade des Anglais y el Mercado de Cours Saleya. Recorrido: 2 horas paseando por la playa.",
+                "trayectoria": "Desde París (norte), toma un tren a Niza (sur). Distancia: ~900 km."
+            },
+            "Italia": {
+                "Roma": "Visita el Coliseo, el Vaticano y la Fontana di Trevi. Recorrido: 6 horas en autobús turístico.",
+                "Venecia": "Pasea por los canales, visita San Marcos y el Puente de los Suspiros. Recorrido: 4 horas en góndola.",
+                "trayectoria": "De Roma (centro), viaja en tren a Venecia (norte). Distancia: ~500 km."
+            }
+            // Agrega más países/ciudades aquí
+        };
+
+        // Función para obtener info de Wikipedia (API gratuita)
+        async function obtenerInfoWikipedia(tema) {
+            try {
+                const response = await fetch(`https://es.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(tema)}`);
+                const data = await response.json();
+                return data.extract || "Información no disponible.";
+            } catch (error) {
+                return "Error al obtener información de internet.";
+            }
+        }
+
+        // Manejar el formulario
+        document.getElementById('formulario').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const paisesInput = document.getElementById('paises').value;
+            const paises = paisesInput.split(',').map(p => p.trim());
+            const resultadosDiv = document.getElementById('resultados');
+            resultadosDiv.innerHTML = '<p>Cargando recomendaciones...</p>';
+
+            let html = '<h2>Tu Itinerario Recomendado</h2>';
+            for (const pais of paises) {
+                if (recorridos[pais]) {
+                    const infoPais = await obtenerInfoWikipedia(pais);
+                    html += `<div class="ciudad"><h3>${pais}</h3><p>${infoPais}</p><p><strong>Trayectoria:</strong> ${recorridos[pais].trayectoria}</p>`;
+                    for (const ciudad in recorridos[pais]) {
+                        if (ciudad !== 'trayectoria') {
+                            const infoCiudad = await obtenerInfoWikipedia(ciudad);
+                            html += `<h4>Ciudad: ${ciudad}</h4><p>${infoCiudad}</p><p class="recorrido"><strong>Recorrido recomendado:</strong> ${recorridos[pais][ciudad]}</p>`;
+                        }
+                    }
+                    html += '</div>';
+                } else {
+                    html += `<div class="ciudad"><h3>${pais}</h3><p>No tengo datos específicos para este país. Recomendación general: Investiga atracciones turísticas en Wikipedia.</p></div>`;
+                }
+            }
+            resultadosDiv.innerHTML = html;
+        });
+    </script>
+</body>
+</html>
